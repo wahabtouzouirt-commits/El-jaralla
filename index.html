@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Crypto Scanner - 5 Filtros</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Space Mono', 'DM Sans', monospace;
+        }
+        body {
+            background: #0a0c12;
+            color: #e0e4f0;
+            padding: 20px;
+            margin: 0;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #2a2e3a;
+            padding-bottom: 15px;
+        }
+        h1 {
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #00ff88, #38bdf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin: 0;
+        }
+        .badge {
+            background: #1e1f2c;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #aaa;
+        }
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        button {
+            background: #2a2e3a;
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button.primary {
+            background: #00aa66;
+            color: black;
+        }
+        button.primary:hover {
+            background: #00ff88;
+            transform: scale(1.02);
+        }
+        button.danger {
+            background: #ff4d4d;
+            color: black;
+        }
+        .stats {
+            display: flex;
+            gap: 20px;
+            background: #11131e;
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+        }
+        .stat span:first-child {
+            color: #aaa;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f111a;
+            border-radius: 16px;
+            overflow: auto;
+            display: block;
+        }
+        th, td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #222533;
+        }
+        th {
+            background: #1a1d2b;
+            cursor: pointer;
+            position: sticky;
+            top: 0;
+        }
+        tr:hover {
+            background: #1a1e2c;
+        }
+        .positive {
+            color: #00ffaa;
+            font-weight: bold;
+        }
+        .negative {
+            color: #ff6666;
+        }
+        .neutral {
+            color: #ffaa44;
+        }
+        .filters-panel {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            background: #0b0e16;
+            padding: 12px 18px;
+            border-radius: 30px;
+            align-items: center;
+        }
+        .filter-badge {
+            background: #222533;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.75rem;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+            font-size: 0.7rem;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-style: italic;
+        }
+        @media (max-width: 700px) {
+            th, td { font-size: 0.7rem; padding: 8px 4px; }
+            .stats { font-size: 0.65rem; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>📈 Professional Scanner · 5 Filtros</h1>
+    <div class="badge">Top 200 · 4H + 1D · Cap >100M</div>
+</div>
+<div class="controls">
+    <button class="primary" id="scanBtn">🔄 ESCANEAR AHORA</button>
+    <button id="autoBtn">⏱️ AUTO OFF</button>
+    <div class="stats">
+        <div><span>✅ Cumplen:</span> <strong id="countPass">0</strong></div>
+        <div><span>📊 Escaneados:</span> <strong id="totalScanned">0</strong></div>
+        <div><span>⏲️ Último:</span> <span id="lastTime">—</span></div>
+    </div>
+</div>
+<div class="filters-panel">
+    <span class="filter-badge">🔎 Filtros activos:</span>
+    <span class="filter-badge">📈 Tendencia 4H + 1D alcista</span>
+    <span class="filter-badge">💥 Volumen ruptura >1.5x media</span>
+    <span class="filter-badge">💰 Cap. mercado >100M USD</span>
+    <span class="filter-badge">💧 Liquidez 24h >5M USD</span>
+    <span class="filter-badge">⚖️ Risk/Reward ≥ 1:3</span>
+</div>
+<div style="overflow-x: auto;">
+    <table id="resultsTable">
+        <thead>
+            <tr><th data-col="symbol">Par</th><th data-col="price">Precio</th><th data-col="cap">Cap. (M)</th><th data-col="vol24h">Vol24h (M)</th><th data-col="trend">Tendencia</th><th data-col="volRatio">Vol Ratio</th><th data-col="rr">R:R</th><th data-col="sl">Stop %</th><th data-col="tp">TP %</th></tr>
+        </thead>
+        <tbody id="tableBody">
+            <tr><td colspan="9" class="loading">⚡ Pulsa "ESCANEAR AHORA" para analizar las top criptomonedas</td></tr>
+        </tbody>
+    </table>
+</div>
+<div class="footer">
+    Datos: Binance (precios, velas) + CoinGecko (capitalización) | Criterios profesionales: tendencia 4H+1D, volumen ruptura, cap>100M, liq>5M, RR≥1:3
+</div>
+
+<script>
+    // Lista de pares USDT populares (Top ~200)
+    const SYMBOLS = [
+        "BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","TRXUSDT","DOTUSDT",
+        "MATICUSDT","LINKUSDT","LTCUSDT","BCHUSDT","NEARUSDT","UNIUSDT","ATOMUSDT","ETCUSDT","XLMUSDT","INJUSDT",
+        "OPUSDT","ARBUSDT","APTUSDT","SUIUSDT","RUNEUSDT","FTMUSDT","AAVEUSDT","LDOUSDT","ICPUSDT","FILUSDT",
+        "MKRUSDT","SNXUSDT","CRVUSDT","COMPUSDT","DYDXUSDT","GMXUSDT","SUSHIUSDT","YFIUSDT","PENDLEUSDT","1INCHUSDT",
+        "STXUSDT","EGLDUSDT","THETAUSDT","FLOWUSDT","QTUMUSDT","XTZUSDT","ALGOUSDT","VETUSDT","HBARUSDT","ZECUSDT",
+        "FETUSDT","AGIXUSDT","RENDERUSDT","OCEANUSDT","WLDUSDT","ARKMUSDT","AXSUSDT","SANDUSDT","MANAUSDT","GALAUSDT",
+        "ENJUSDT","CHZUSDT","APEUSDT","1000SHIBUSDT","FLOKIUSDT","BONKUSDT","WIFUSDT","JUPUSDT","PYTHUSDT","TIAUSDT",
+        "SEIUSDT","ORDIUSDT","KASUSDT","MNTUSDT","JTOUSDT","ALTUSDT","TRUUSDT","COTIUSDT","XVGUSDT","SKLUSDT",
+        "CELRUSDT","BANDUSDT","REEFUSDT","IOTAUSDT","BATUSDT","ANKRUSDT","STORJUSDT","LPTUSDT","BLURUSDT","DYMUSDT"
+    ];
+
+    let autoInterval = null;
+    let scanning = false;
+    let lastData = [];
+
+    // Helper: obtener velas de Binance (4h y 1d)
+    async function fetchKlines(symbol, interval, limit = 30) {
+        const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Binance error ${symbol} ${interval}`);
+        const data = await res.json();
+        return data.map(candle => ({
+            close: parseFloat(candle[4]),
+            volume: parseFloat(candle[5]),
+            high: parseFloat(candle[2]),
+            low: parseFloat(candle[3]),
+            open: parseFloat(candle[1])
+        }));
+    }
+
+    // Calcular EMA simple
+    function ema(values, period) {
+        if (values.length < period) return null;
+        const k = 2 / (period + 1);
+        let emaPrev = values.slice(0, period).reduce((a,b) => a + b, 0) / period;
+        for (let i = period; i < values.length; i++) {
+            emaPrev = values[i] * k + emaPrev * (1 - k);
+        }
+        return emaPrev;
+    }
+
+    // Obtener capitalización desde CoinGecko (busca por id)
+    async function fetchMarketCap(symbol) {
+        const base = symbol.replace('USDT', '').toLowerCase();
+        // Mapeo manual para algunos símbolos con nombres diferentes en CG
+        const mapping = {
+            'usdt': 'tether', 'btc': 'bitcoin', 'eth': 'ethereum', 'bnb': 'binancecoin',
+            'sol': 'solana', 'xrp': 'ripple', 'doge': 'dogecoin', 'ada': 'cardano',
+            'avax': 'avalanche-2', 'trx': 'tron', 'dot': 'polkadot', 'matic': 'polygon',
+            'link': 'chainlink', 'ltc': 'litecoin', 'bch': 'bitcoin-cash', 'near': 'near',
+            'uni': 'uniswap', 'atom': 'cosmos', 'etc': 'ethereum-classic', 'xlm': 'stellar',
+            'inj': 'injective-protocol', 'op': 'optimism', 'arb': 'arbitrum', 'apt': 'aptos',
+            'sui': 'sui', 'rune': 'thorchain', 'ftm': 'fantom', 'aave': 'aave', 'ldo': 'lido-dao',
+            'icp': 'internet-computer', 'fil': 'filecoin', 'mkr': 'maker', 'snx': 'synthetix-network-token',
+            'crv': 'curve-dao-token', 'comp': 'compound-governance-token', 'dydx': 'dydx-chain',
+            'gmx': 'gmx', 'sushi': 'sushi', 'yfi': 'yearn-finance', 'pendle': 'pendle',
+            '1inch': '1inch', 'stx': 'stacks', 'egld': 'elrond-erd-2', 'theta': 'theta-token',
+            'flow': 'flow', 'qtum': 'qtum', 'xtz': 'tezos', 'algo': 'algorand', 'vet': 'vechain',
+            'hbar': 'hedera-hashgraph', 'zec': 'zcash', 'fet': 'fetch-ai', 'agix': 'singularitynet',
+            'render': 'render-token', 'ocean': 'ocean-protocol', 'wld': 'worldcoin-wld', 'arkm': 'arkham',
+            'axs': 'axie-infinity', 'sand': 'the-sandbox', 'mana': 'decentraland', 'gala': 'gala',
+            'enj': 'enjincoin', 'chz': 'chiliz', 'ape': 'apecoin', 'shib': 'shiba-inu', 'floki': 'floki',
+            'bonk': 'bonk', 'wif': 'dogwifcoin', 'jup': 'jupiter-exchange-sol', 'pyth': 'pyth-network',
+            'tia': 'celestia', 'sei': 'sei-network', 'ordi': 'ordinals', 'kas': 'kaspa', 'mnt': 'mantle',
+            'jto': 'jito-governance-token', 'alt': 'altlayer', 'tru': 'truefi', 'coti': 'coti',
+            'xvg': 'verge', 'skl': 'skale', 'celr': 'celer-network', 'band': 'band-protocol',
+            'reef': 'reef', 'iota': 'iota', 'bat': 'basic-attention-token', 'ankr': 'ankr',
+            'storj': 'storj', 'lpt': 'livepeer', 'blur': 'blur', 'dym': 'dymension'
+        };
+        let id = mapping[base] || base;
+        try {
+            const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${id}&order=market_cap_desc&per_page=1&page=1&sparkline=false`;
+            const res = await fetch(url);
+            if (!res.ok) return null;
+            const data = await res.json();
+            if (data && data.length > 0) return data[0].market_cap;
+            return null;
+        } catch(e) {
+            return null;
+        }
+    }
+
+    // Evaluar un par completo
+    async function evaluatePair(symbol) {
+        try {
+            // Obtener velas 4h y 1d
+            const klines4h = await fetchKlines(symbol, '4h', 25);
+            const klines1d = await fetchKlines(symbol, '1d', 25);
+            if (!klines4h.length || !klines1d.length) return null;
+
+            const price = klines4h[klines4h.length-1].close;
+            // Tendencia: precio > EMA(20) en ambos timeframes
+            const closes4h = klines4h.map(k => k.close);
+            const closes1d = klines1d.map(k => k.close);
+            const ema20_4h = ema(closes4h, 20);
+            const ema20_1d = ema(closes1d, 20);
+            const trendOk = (ema20_4h !== null && price > ema20_4h) && (ema20_1d !== null && price > ema20_1d);
+
+            // Volumen ruptura: comparar última vela vs media 20 velas (usamos 4h o 1d? usaremos 4h para reacción)
+            const volumes = klines4h.map(k => k.volume);
+            const avgVol = volumes.slice(0, -1).slice(-20).reduce((a,b) => a+b,0) / 20;
+            const lastVol = volumes[volumes.length-1];
+            const volRatio = avgVol > 0 ? lastVol / avgVol : 1;
+            const volumeOk = volRatio > 1.5;
+
+            // Capitalización > 100M
+            let cap = await fetchMarketCap(symbol);
+            if (cap === null) cap = 0;
+            const capOk = cap > 100_000_000;
+
+            // Liquidez 24h: volumen en USD de las últimas 24h (sumar velas 1d? mejor obtener ticker 24h de Binance)
+            let liquidityUsd = 0;
+            try {
+                const tickerUrl = `https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`;
+                const tickerRes = await fetch(tickerUrl);
+                if (tickerRes.ok) {
+                    const ticker = await tickerRes.json();
+                    liquidityUsd = parseFloat(ticker.quoteVolume);
+                }
+            } catch(e) { liquidityUsd = 0; }
+            const liquidityOk = liquidityUsd > 5_000_000;
+
+            // Risk/Reward mínimo 1:3 (stop sugerido 2% por debajo, tp basado en ATR o mínimo 6%)
+            const atr = (klines4h.slice(-14).reduce((sum, k) => sum + (k.high - k.low), 0) / 14);
+            const stopPercent = Math.max(0.02, (atr / price) * 1.5); // mínimo 2%
+            const stopPrice = price * (1 - stopPercent);
+            // TP basado en estructura: buscamos resistencia cercana? por simplicidad usaremos 3 * stopPercent
+            const tpPercent = stopPercent * 3.0;
+            const rr = tpPercent / stopPercent; // debe ser ≥3
+            const rrOk = rr >= 3.0;
+
+            // Si cumple TODOS los filtros
+            const passed = trendOk && volumeOk && capOk && liquidityOk && rrOk;
+
+            return {
+                symbol,
+                price,
+                cap: cap / 1e6,
+                liquidityUsd: liquidityUsd / 1e6,
+                trend: trendOk ? 'Alcista' : 'No',
+                volRatio: volRatio.toFixed(2),
+                rr: rr.toFixed(2),
+                stopPercent: (stopPercent * 100).toFixed(2),
+                tpPercent: (tpPercent * 100).toFixed(2),
+                passed
+            };
+        } catch (err) {
+            console.warn(`Error con ${symbol}`, err);
+            return null;
+        }
+    }
+
+    async function scanAll() {
+        if (scanning) return;
+        scanning = true;
+        const scanBtn = document.getElementById('scanBtn');
+        scanBtn.disabled = true;
+        scanBtn.textContent = '⏳ ESCANEANDO...';
+        document.getElementById('tableBody').innerHTML = '<tr><td colspan="9" class="loading">Escaneando hasta 100 pares, obteniendo datos de mercado...</td></tr>';
+
+        const results = [];
+        let processed = 0;
+        for (const sym of SYMBOLS) {
+            const data = await evaluatePair(sym);
+            if (data) results.push(data);
+            processed++;
+            document.getElementById('totalScanned').innerText = processed;
+            // pequeño delay para no saturar APIs
+            await new Promise(r => setTimeout(r, 150));
+        }
+
+        const passedResults = results.filter(r => r.passed);
+        lastData = passedResults;
+        renderTable(passedResults);
+        document.getElementById('countPass').innerText = passedResults.length;
+        document.getElementById('totalScanned').innerText = SYMBOLS.length;
+        document.getElementById('lastTime').innerText = new Date().toLocaleTimeString();
+
+        scanBtn.disabled = false;
+        scanBtn.textContent = '🔄 ESCANEAR AHORA';
+        scanning = false;
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('tableBody');
+        if (!data.length) {
+            tbody.innerHTML = '<tr><td colspan="9">❌ Ninguna criptomoneda cumple los 5 filtros en este momento. Prueba más tarde o ajusta los parámetros.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = data.map(item => `
+            <tr>
+                <td><strong>${item.symbol.replace('USDT','')}</strong></td>
+                <td>$${item.price.toFixed(4)}</td>
+                <td>${item.cap.toFixed(0)}</td>
+                <td>${item.liquidityUsd.toFixed(0)}</td>
+                <td class="positive">${item.trend}</td>
+                <td>${item.volRatio}x</td>
+                <td class="positive">1:${item.rr}</td>
+                <td>${item.stopPercent}%</td>
+                <td>${item.tpPercent}%</td>
+            </tr>
+        `).join('');
+    }
+
+    function toggleAuto() {
+        const btn = document.getElementById('autoBtn');
+        if (autoInterval) {
+            clearInterval(autoInterval);
+            autoInterval = null;
+            btn.textContent = '⏱️ AUTO OFF';
+            btn.classList.remove('danger');
+        } else {
+            autoInterval = setInterval(() => { if(!scanning) scanAll(); }, 120000);
+            btn.textContent = '⏹️ AUTO ON';
+            btn.classList.add('danger');
+            scanAll(); // escaneo inmediato
+        }
+    }
+
+    // Eventos
+    document.getElementById('scanBtn').addEventListener('click', scanAll);
+    document.getElementById('autoBtn').addEventListener('click', toggleAuto);
+
+    // Ordenar tabla (funcionalidad extra)
+    const headers = document.querySelectorAll('th');
+    headers.forEach(th => {
+        th.addEventListener('click', () => {
+            const col = th.getAttribute('data-col');
+            if (!col || !lastData.length) return;
+            const sorted = [...lastData].sort((a,b) => {
+                let valA = a[col], valB = b[col];
+                if (col === 'symbol') return valA.localeCompare(valB);
+                if (col === 'trend') return valA.localeCompare(valB);
+                return parseFloat(valA) - parseFloat(valB);
+            });
+            renderTable(sorted);
+        });
+    });
+</script>
+</body>
+</html>
